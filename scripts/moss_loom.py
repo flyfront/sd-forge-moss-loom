@@ -2,40 +2,47 @@ import os
 from pathlib import Path
 
 import gradio as gr
-from lib_moss_artist.hook import is_moss, wrap_method
-from lib_moss_artist.prompt import extract
-from lib_moss_artist.tables import Tables
+from lib_moss_loom.hook import is_moss, wrap_method
+from lib_moss_loom.prompt import extract
+from lib_moss_loom.tables import Tables
 
 from modules import scripts
 from modules.paths_internal import models_path
 
-TABLES = Tables(Path(models_path) / "artist_embeddings")
-INFO_OFF = "MOSS artist auto negative"
+TABLES = Tables(Path(models_path) / "moss_loom", "MOSS Loom Prefix")
+INFO_OFF = "MOSS Loom auto negative"
+
+
+def _describe(entry) -> str:
+    notes = [f"K={entry.vectors}"] if entry.vectors > 1 else []
+    if entry.variant in ("base", "sft"):
+        notes.append(entry.variant)
+    return f"`@{entry.name}`" + (f" ({', '.join(notes)})" if notes else "")
 
 
 def _available() -> str:
-    names = sorted(entry.name for entry in TABLES.refresh().values())
-    if not names:
-        return f"No table found in `{TABLES.directory}`"
-    shown = ", ".join(f"`@{name}`" for name in names[:40])
-    return f"{len(names)} available: {shown}{' …' if len(names) > 40 else ''}"
+    entries = sorted(TABLES.refresh().values(), key=lambda e: e.name.lower())
+    if not entries:
+        return f"No dictionary found in `{TABLES.directory}`"
+    shown = ", ".join(_describe(entry) for entry in entries[:40])
+    return f"{len(entries)} available: {shown}{' …' if len(entries) > 40 else ''}"
 
 
-class MossArtistEmbeddings(scripts.Script):
+class MossLoomPrefix(scripts.Script):
     sorting_priority = 18140  # after NegPiP (18139)
 
     def title(self):
-        return "MOSS Artist Embeddings"
+        return "MOSS Loom Prefix"
 
     def show(self, is_img2img):
         return scripts.AlwaysVisible
 
     def ui(self, is_img2img):
-        with gr.Accordion("MOSS Artist Embeddings", open=False):
-            gr.Markdown("Write `@name` in the prompt (MOSS-Image only).")
+        with gr.Accordion("MOSS Loom Prefix", open=False):
+            gr.Markdown("Write `@keyword` in the prompt to use a MOSS Loom dictionary (MOSS-Image only).")
             auto_negative = gr.Checkbox(
                 True,
-                label="Add the same @name to the negative prompt",
+                label="Add the same @keyword to the negative prompt",
                 info="Without it CFG also amplifies the style: stronger colors and highlights. Nothing is added when the negative prompt already has one.",
             )
             names = gr.Markdown(_available())
@@ -78,6 +85,6 @@ class MossArtistEmbeddings(scripts.Script):
 
         if not auto_negative:
             p.extra_generation_params[INFO_OFF] = "False"
-        print("[MOSS Artist Embeddings] " + ", ".join(f"@{entries[k].name} ({os.path.basename(entries[k].path)})" for k in used))
+        print("[MOSS Loom Prefix] " + ", ".join(f"@{entries[k].name} ({os.path.basename(entries[k].path)}{f', K={entries[k].vectors}' if entries[k].vectors > 1 else ''})" for k in used))
         if weights:
-            print(f"[MOSS Artist Embeddings] weights on @names are not supported and were ignored: {', '.join(weights)}")
+            print(f"[MOSS Loom Prefix] weights on @names are not supported and were ignored: {', '.join(weights)}")

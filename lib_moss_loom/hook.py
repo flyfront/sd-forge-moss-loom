@@ -34,8 +34,8 @@ def _add(conds, vectors: list[list[torch.Tensor]]):
                 continue
             if not key.endswith("negpip_mask"):
                 raise RuntimeError(f"unknown condition {key!r}")
-            # the vectors are ordinary tokens for NegPiP: weight 1
-            out[key] = [torch.cat([m.new_ones((len(v), *m.shape[1:])), m], dim=0) if v else m for m, v in zip(values, vectors)]
+            # the vectors are ordinary tokens for NegPiP: weight 1, one row per vector
+            out[key] = [torch.cat([m.new_ones((sum(len(t) for t in v), *m.shape[1:])), m], dim=0) if v else m for m, v in zip(values, vectors)]
         return out
     return [_prepend(c, v) if v else c for c, v in zip(conds, vectors)]
 
@@ -43,7 +43,7 @@ def _add(conds, vectors: list[list[torch.Tensor]]):
 @contextmanager
 def encoding(tables):
     model = shared.sd_model
-    if not is_moss(model) or getattr(model, "_moss_artist_active", False):
+    if not is_moss(model) or getattr(model, "_moss_loom_active", False):
         yield
         return
 
@@ -59,7 +59,7 @@ def encoding(tables):
         texts = SdConditioning([text for text, _, _ in found], copy_from=prompt)
         return _add(original(texts), [[tables.vector(k) for k in keys] for _, keys, _ in found])
 
-    model._moss_artist_active = True
+    model._moss_loom_active = True
     model.get_learned_conditioning = hooked
     try:
         yield
@@ -68,13 +68,13 @@ def encoding(tables):
             model.get_learned_conditioning = original
         else:
             del model.get_learned_conditioning
-        del model._moss_artist_active
+        del model._moss_loom_active
 
 
 def wrap_method(p, name: str, tables):
     """run p.<name>() inside encoding()"""
     original = getattr(p, name, None)
-    if original is None or getattr(original, "_moss_artist", False):
+    if original is None or getattr(original, "_moss_loom", False):
         return
 
     @wraps(original)
@@ -82,5 +82,5 @@ def wrap_method(p, name: str, tables):
         with encoding(tables):
             return original(*args, **kwargs)
 
-    wrapped._moss_artist = True
+    wrapped._moss_loom = True
     setattr(p, name, wrapped)

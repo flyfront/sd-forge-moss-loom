@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from lib_moss_artist.prompt import extract  # noqa: E402
+from lib_moss_loom.prompt import extract  # noqa: E402
 
 NAMES = {"fyfnt", "ooo", "ruu (tksymkw)", "ruu", "stefan grosjean"}
 
