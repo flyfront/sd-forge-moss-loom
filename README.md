@@ -22,6 +22,11 @@ Case, spaces and `_` make no difference (`@My_Style` is `@my style`). An `@word`
 
 Supported files: MOSS Loom dictionaries (`weight` of shape [N, 4096] or [N, K, 4096] with `vocab_json` in the metadata), and the older tables of the same format from KromossArtistTrainer and [lodestones/kromoss-artist-embeddings](https://huggingface.co/lodestones/kromoss-artist-embeddings) (CC BY-NC 4.0). Dictionaries that need a LoRA to be loaded with them (`requires_lora`) are skipped. To make a dictionary, see MOSS Loom; this extension only reads them.
 
+### Dictionaries to try
+
+- `@ooo`: the examples of MOSS Loom, [examples/ooo](https://github.com/oron1208/MossLoom/tree/main/examples/ooo). Dictionaries with K = 1 to 16 for Kromoss v3, and a K = 1 dictionary with its LoRA for MOSS-Image Base.
+- `@fyfnt`: the style of my FFF_MOSS-Alba, a dictionary and its LoRA for MOSS-Image SFT, [flyfront/FFF_MOSS-Alba-Loom](https://huggingface.co/flyfront/FFF_MOSS-Alba-Loom).
+
 ### Negative prompt
 
 "Add the same @keyword to the negative prompt" is on by default. The added text is visible in the negative prompt of the PNG info. Nothing is added when the negative prompt already has an `@keyword`.
@@ -50,6 +55,7 @@ Made for personal use, written with AI assistance.
 [MOSS Loom](https://github.com/oron1208/MossLoom) で学習した辞書を、Forge Neo の MOSS-Image でプロンプトに `@登録名` と書いて使う拡張です。`@登録名` は文章から外れ、そのベクトル(1 語あたり 1～16 本)が Qwen3.5 の出力の先頭に足されます。モデルの重みは変わらないので、`@登録名` を書かなければ絵は拡張なしと同じです。
 
 - 辞書を `models/moss_loom/` に置き、プロンプトに `@登録名` を書きます(`models/embeddings/` は Forge Neo の Textual Inversion 用なので使いません)。辞書と組で学んだ LoRA は `<lora:名前:1>` で付けます。
+- 試せる辞書: `@ooo` は MOSS Loom の [examples/ooo](https://github.com/oron1208/MossLoom/tree/main/examples/ooo)(Kromoss v3 用の K=1～16 と、MOSS-Image Base 用の K=1 + LoRA)。`@fyfnt` は FFF_MOSS-Alba の画風で、SFT 用の辞書と LoRA を [flyfront/FFF_MOSS-Alba-Loom](https://huggingface.co/flyfront/FFF_MOSS-Alba-Loom) に置いています。
 - 既定で、同じ `@登録名` をネガティブにも足します。ポジティブ側だけだと CFG が画風そのものまで強め、明るく白飛びが増え、肌の色や画材などの指定が効きにくくなりました。両側に付けると落ち着き、指定も守られますが、画風は少し弱まります。強く出したいとき、または辞書の作者がポジティブ側だけを勧めているときは OFF にします。
 - LoRA の学習時のトリガー文字(既定は登録名)は、書かなくても画風はほぼ同じでした。書くと看板などに文字として描かれることがあったので、まず書かずに試してください。
 - `(@名前:1.2)` の重みには対応していません。
